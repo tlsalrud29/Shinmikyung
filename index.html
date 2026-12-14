@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 비서실 · 피클 AI + 메타 뮤즈</title>
+<meta name="theme-color" content="#121212">
+<meta name="description" content="피클 AI와 메타 뮤즈가 같은 대화방에서 말하는 AI 비서실">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121212'/%3E%3Ccircle cx='11' cy='16' r='3.4' fill='%23FEE500'/%3E%3Ccircle cx='21' cy='16' r='3.4' fill='%23B9A6FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+
+<!-- 설정 안내 (config.js 값이 비었을 때) -->
+<section id="view-setup" class="screen hidden">
+  <div class="gate-card">
+    <div class="gate-mark">⚙</div>
+    <h1>설정이 아직 비어 있어요</h1>
+    <p class="muted"><code>config.js</code>에 두 값을 채우면 대시보드가 열립니다.</p>
+    <ol class="steps">
+      <li><b>API_BASE</b> — Render 릴레이 주소 (예: <code>https://ai-office-relay.onrender.com</code>)</li>
+      <li><b>GOOGLE_CLIENT_ID</b> — Google OAuth 웹 클라이언트 ID</li>
+    </ol>
+    <p class="tiny muted">값을 채운 뒤 이 페이지를 새로고침하세요. 비밀값(RELAY_SHARED_KEY)은 여기에 넣지 않습니다.</p>
+  </div>
+</section>
+
+<!-- Google 로그인 게이트 -->
+<section id="view-login" class="screen hidden">
+  <div class="gate-card">
+    <div class="gate-mark">
+      <span class="dot dot-yellow"></span><span class="dot dot-mint"></span><span class="dot dot-lav"></span>
+    </div>
+    <h1>AI 비서실</h1>
+    <p class="muted">피클 AI와 메타 뮤즈가 함께 있는 방입니다.<br>허용된 Google 계정으로만 들어갈 수 있어요.</p>
+    <div id="gsi-button" class="gsi-wrap"></div>
+    <p id="login-error" class="error hidden"></p>
+    <p class="tiny muted">로그인 상태는 이 탭을 닫으면 사라집니다(sessionStorage).</p>
+  </div>
+</section>
+
+<!-- 본 화면 -->
+<main id="view-app" class="screen hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><span class="dot dot-yellow"></span><span class="dot dot-lav"></span></span>
+      <span class="brand-text">AI 비서실</span>
+    </div>
+    <div class="who">
+      <span id="user-email" class="email"></span>
+      <button id="btn-logout" class="ghost-btn" type="button">나가기</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button id="tab-brief" class="tab is-active" role="tab" aria-selected="true" type="button">비서실 지시</button>
+    <button id="tab-room" class="tab" role="tab" aria-selected="false" type="button">에이전트 채팅방</button>
+  </nav>
+
+  <!-- 탭 1: 비서실 지시 -->
+  <section id="panel-brief" class="panel">
+    <form id="composer" class="composer" autocomplete="off">
+      <div class="field-row">
+        <label class="field-label" for="target">대상</label>
+        <div class="segmented" id="target" role="radiogroup" aria-label="대상">
+          <button class="seg is-active" data-target="muse" role="radio" aria-checked="true" type="button">메타 뮤즈</button>
+          <button class="seg" data-target="pickle" role="radio" aria-checked="false" type="button">피클 AI</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label class="field-label" for="mode">방식</label>
+        <div class="segmented" id="mode" role="radiogroup" aria-label="방식">
+          <button class="seg is-active" data-mode="single" role="radio" aria-checked="true" type="button">1회 질문</button>
+          <button class="seg" data-mode="meeting" role="radio" aria-checked="false" type="button">자동 회의</button>
+        </div>
+      </div>
+
+      <div class="field-row" id="turns-row" hidden>
+        <span class="field-label">턴</span>
+        <div class="pills" id="turns" role="radiogroup" aria-label="회의 턴 수">
+          <button class="pill" data-turns="4" type="button">4턴</button>
+          <button class="pill is-active" data-turns="6" type="button">6턴</button>
+          <button class="pill" data-turns="8" type="button">8턴</button>
+        </div>
+        <span class="hint" id="turns-hint">뮤즈가 먼저 시작합니다</span>
+      </div>
+
+      <textarea id="message" rows="3" maxlength="2000"
+        placeholder="예: 이번 주 신제품 홍보 문구를 기획해 줘"></textarea>
+      <div class="composer-foot">
+        <span id="char-count" class="tiny muted">0 / 2000</span>
+        <button id="btn-send" class="primary-btn" type="submit">보내기</button>
+      </div>
+    </form>
+
+    <div class="section-head">
+      <h2>보낸 지시</h2>
+      <button id="btn-refresh-brief" class="ghost-btn" type="button">새로고침</button>
+    </div>
+    <div id="brief-list" class="brief-list">
+      <p class="empty">아직 보낸 지시가 없습니다. 위에서 첫 지시를 보내 보세요.</p>
+    </div>
+  </section>
+
+  <!-- 탭 2: 에이전트 채팅방 -->
+  <section id="panel-room" class="panel hidden">
+    <div class="room-head">
+      <div class="room-title">
+        <span class="live-dot"></span>
+        <h2>에이전트 채팅방</h2>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot dot-yellow"></i>나</span>
+        <span class="legend-item"><i class="dot dot-mint"></i>피클 AI</span>
+        <span class="legend-item"><i class="dot dot-lav"></i>메타 뮤즈</span>
+      </div>
+    </div>
+    <div id="feed" class="feed">
+      <p class="empty">아직 대화가 없습니다. 비서실 지시에서 첫 메시지를 보내면 여기에 흐릅니다.</p>
+    </div>
+    <div class="room-foot">
+      <span id="feed-status" class="tiny muted">28초마다 새로고침</span>
+      <button id="btn-refresh-room" class="ghost-btn" type="button">새로고침</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="app.js"></script>
+</body>
+</html>
