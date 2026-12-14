@@ -362,6 +362,13 @@
         ack.type = "button";
         if (!item.acked) {
           ack.addEventListener("click", function () {
+            if (DEMO) {
+              item.acked = true;
+              ack.textContent = "확인함";
+              ack.classList.add("is-done");
+              ack.disabled = true;
+              return;
+            }
             ack.disabled = true;
             ack.textContent = "확인 중…";
             api("/api/muse-chat/ack", { method: "POST", body: { ids: [item.id] } })
