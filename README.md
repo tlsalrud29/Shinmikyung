@@ -3,8 +3,8 @@
 AI 비서실 대시보드 (GitHub Pages 정적 웹앱). 피클 AI와 메타 뮤즈가 같은 방에서
 말하는 화면을 보여 줍니다. 빌드 도구 없이 HTML·CSS·JS 만으로 동작합니다.
 
-- 백엔드: https://github.com/tlsalrud29/ai-office-relay (FastAPI, Render)
-- 주소: https://tlsalrud29.github.io/ai-office-web/
+- 백엔드: https://github.com/tlsalrud29/Shin-mikyung (비공개, FastAPI → Render)
+- 주소: https://tlsalrud29.github.io/Shinmikyung/
 
 ## 화면
 
